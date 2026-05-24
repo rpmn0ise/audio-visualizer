@@ -15,8 +15,8 @@ export interface AnalyzerState {
   isActive: boolean;
   isPlaying: boolean;
   audioSource: AudioSourceType;
-  frequencyData: Uint8Array;
-  waveformData: Uint8Array;
+  frequencyData: Uint8Array<ArrayBuffer>;
+  waveformData: Uint8Array<ArrayBuffer>;
   volume: number;         // 0–1 master gain
   bassLevel: number;      // 0–1 normalized bass energy
   midLevel: number;       // 0–1 normalized mid energy
@@ -45,8 +45,8 @@ export interface DrawContext {
   ctx: CanvasRenderingContext2D;
   width: number;
   height: number;
-  frequencyData: Uint8Array;
-  waveformData: Uint8Array;
+  frequencyData: Uint8Array<ArrayBuffer>;
+  waveformData: Uint8Array<ArrayBuffer>;
   bassLevel: number;
   midLevel: number;
   highLevel: number;

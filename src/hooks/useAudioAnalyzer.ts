@@ -13,7 +13,7 @@ const TICK_INTERVAL = 1000 / 60; // target 60 fps for state sync (canvas runs it
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function computeBand(
-  data: Uint8Array,
+  data: Uint8Array<ArrayBuffer>,
   startBin: number,
   endBin: number,
 ): number {
@@ -38,8 +38,8 @@ export function useAudioAnalyzer(): UseAudioAnalyzerReturn {
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── Data arrays (mutated in place, shared with canvas via ref) ──────────────
-  const freqDataRef = useRef<Uint8Array>(new Uint8Array(FFT_SIZE / 2));
-  const waveDataRef = useRef<Uint8Array>(new Uint8Array(FFT_SIZE));
+  const freqDataRef = useRef<Uint8Array<ArrayBuffer>>(new Uint8Array(FFT_SIZE / 2) as Uint8Array<ArrayBuffer>);
+  const waveDataRef = useRef<Uint8Array<ArrayBuffer>>(new Uint8Array(FFT_SIZE) as Uint8Array<ArrayBuffer>);
 
   // ── React state (UI layer only) ────────────────────────────────────────────
   const [state, setState] = useState<AnalyzerState>({
@@ -87,8 +87,8 @@ export function useAudioAnalyzer(): UseAudioAnalyzerReturn {
       analyzerRef.current = analyzer;
       gainRef.current = gain;
 
-      freqDataRef.current = new Uint8Array(analyzer.frequencyBinCount);
-      waveDataRef.current = new Uint8Array(analyzer.fftSize);
+      freqDataRef.current = new Uint8Array(analyzer.frequencyBinCount) as Uint8Array<ArrayBuffer>;
+      waveDataRef.current = new Uint8Array(analyzer.fftSize) as Uint8Array<ArrayBuffer>;
     }
     return {
       ctx: ctxRef.current!,
