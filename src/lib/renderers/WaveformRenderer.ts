@@ -39,7 +39,7 @@ export class WaveformRenderer implements VisualizerRenderer {
 
         const y = midY + v * midY * AMP;
         const x = i * sliceWidth;
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        if (i === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); }
       }
     };
 

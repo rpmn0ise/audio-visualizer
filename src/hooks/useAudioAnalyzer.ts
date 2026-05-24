@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AnalyzerState,
-  AudioSourceType,
   UseAudioAnalyzerReturn,
 } from '@/types';
 
@@ -30,7 +29,8 @@ export function useAudioAnalyzer(): UseAudioAnalyzerReturn {
   const ctxRef = useRef<AudioContext | null>(null);
   const analyzerRef = useRef<AnalyserNode | null>(null);
   const gainRef = useRef<GainNode | null>(null);
-  const sourceRef = useRef<AudioBufferSourceNode | MediaStreamAudioSourceNode | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const sourceRef = useRef<any>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioBufferRef = useRef<AudioBuffer | null>(null);
   const startedAtRef = useRef<number>(0); // AudioContext time when last play() was called

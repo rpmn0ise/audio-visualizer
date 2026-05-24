@@ -5,7 +5,7 @@ export class BarsRenderer implements VisualizerRenderer {
   // scaleFactor permet au CombinedRenderer de réduire l'amplitude des barres
   constructor(private readonly scaleFactor = 1) {}
 
-  draw({ ctx, width, height, frequencyData, bassLevel, colorScheme, theme }: DrawContext): void {
+  draw({ ctx, width, height, frequencyData, colorScheme, theme }: DrawContext): void {
     const colors = getSchemeColors(colorScheme, theme);
     const [pr, pg, pb] = hexToRgb(colors.primary);
     const [sr, sg, sb] = hexToRgb(colors.secondary);

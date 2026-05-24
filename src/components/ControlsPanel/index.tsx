@@ -71,8 +71,6 @@ export function ControlsPanel({
     [analyzer],
   );
 
-  const progress =
-    analyzer.duration > 0 ? (analyzer.currentTime / analyzer.duration) * 100 : 0;
 
   return (
     <div className="controls-panel" onDrop={handleDrop} onDragOver={(e) => e.preventDefault()}>
