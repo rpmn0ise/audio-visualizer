@@ -1,18 +1,34 @@
 'use client';
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useAudioAnalyzer } from '@/hooks/useAudioAnalyzer';
+import { useBpmDetector } from '@/hooks/useBpmDetector';
 import { VisualizerCanvas } from '@/components/VisualizerCanvas';
 import { ControlsPanel } from '@/components/ControlsPanel';
 import type { ColorScheme, ThemeMode, VisualizationMode } from '@/types';
 
 export function AudioPlayer() {
   const analyzer = useAudioAnalyzer();
+  const { processBass, reset: resetBpm } = useBpmDetector();
   const [mode, setMode] = useState<VisualizationMode>('combined');
   const [colorScheme, setColorScheme] = useState<ColorScheme>('cyan');
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [bpm, setBpm] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // ── BPM tick : on alimente le détecteur à chaque update de bassLevel ────────
+  useEffect(() => {
+    if (!analyzer.isActive || !analyzer.isPlaying) return;
+    const detected = processBass(analyzer.bassLevel);
+    if (detected > 0) setBpm(detected);
+  }, [analyzer.bassLevel, analyzer.isActive, analyzer.isPlaying, processBass]);
+
+  // Reset BPM quand on change de source
+  useEffect(() => {
+    resetBpm();
+    setBpm(0);
+  }, [analyzer.audioSource, resetBpm]);
 
   const handleFullscreen = useCallback(async () => {
     if (!document.fullscreenElement) {
@@ -24,11 +40,35 @@ export function AudioPlayer() {
     }
   }, []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handler = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', handler);
     return () => document.removeEventListener('fullscreenchange', handler);
   }, []);
+
+  // ── Raccourcis clavier ────────────────────────────────────────────────────
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      // Ignorer si focus dans un input
+      if (e.target instanceof HTMLInputElement) return;
+      switch (e.code) {
+        case 'Space':
+          e.preventDefault();
+          if (analyzer.isPlaying) analyzer.pause();
+          else analyzer.play();
+          break;
+        case 'KeyF':
+          handleFullscreen();
+          break;
+        case 'Digit1': setMode('bars');     break;
+        case 'Digit2': setMode('waveform'); break;
+        case 'Digit3': setMode('circle');   break;
+        case 'Digit4': setMode('combined'); break;
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [analyzer, handleFullscreen]);
 
   return (
     <div
@@ -44,6 +84,13 @@ export function AudioPlayer() {
           <span className="logo-bracket">]</span>
         </div>
         <span className="logo-sub">AUDIO VISUALIZER</span>
+
+        {/* ── BPM display ── */}
+        <div className={`bpm-display ${bpm > 0 ? 'bpm-active' : ''}`}>
+          <span className="bpm-value">{bpm > 0 ? bpm : '---'}</span>
+          <span className="bpm-label">BPM</span>
+        </div>
+
         <div className="header-status">
           <span className={`status-dot ${analyzer.isPlaying ? 'status-live' : ''}`} />
           <span className="status-text">
@@ -60,7 +107,6 @@ export function AudioPlayer() {
 
       {/* Main layout */}
       <main className="player-main">
-        {/* Canvas */}
         <div className="canvas-wrapper">
           <VisualizerCanvas
             analyzer={analyzer}
@@ -68,7 +114,6 @@ export function AudioPlayer() {
             colorScheme={colorScheme}
             theme={theme}
           />
-          {/* Overlay: drop hint */}
           {!analyzer.isActive && (
             <div className="canvas-overlay">
               <div className="drop-hint">
@@ -82,7 +127,6 @@ export function AudioPlayer() {
           )}
         </div>
 
-        {/* Controls */}
         <aside className="controls-wrapper">
           <ControlsPanel
             analyzer={analyzer}

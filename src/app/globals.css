@@ -393,6 +393,45 @@ body {
 
 .icon-sm { width: 14px; height: 14px; }
 
+
+/* ─── BPM Display ───────────────────────────────────────────────────────────── */
+.bpm-display {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-left: 20px;
+  opacity: 0.3;
+  transition: opacity 0.4s ease;
+}
+
+.bpm-display.bpm-active {
+  opacity: 1;
+}
+
+.bpm-value {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--accent);
+  text-shadow: 0 0 12px var(--accent-glow);
+  letter-spacing: 0.05em;
+  min-width: 42px;
+  text-align: right;
+  transition: text-shadow 0.1s ease;
+}
+
+.bpm-display.bpm-active .bpm-value {
+  text-shadow: 0 0 20px var(--accent-glow), 0 0 40px var(--accent-dim);
+}
+
+.bpm-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 0.2em;
+  align-self: center;
+}
+
 /* ─── Fullscreen overrides ──────────────────────────────────────────────────── */
 [data-fullscreen='true'] .controls-wrapper {
   position: fixed;

@@ -25,56 +25,32 @@ export function VisualizerCanvas({
   const rafRef = useRef<number>(0);
   const rendererRef = useRef(createRenderer(mode));
 
-  // Swap renderer when mode changes
   useEffect(() => {
     rendererRef.current = createRenderer(mode);
   }, [mode]);
 
-  // ── Resize: lit les dimensions du parent, pas du canvas lui-même ────────────
-  // Le canvas en CSS occupe 100%/100% du parent mais ses attributs width/height
-  // valent 300×150 par défaut jusqu'au premier resize.
-  // On utilise le wrapper (parentElement) comme référence de taille, et on
-  // évite de re-scaler le contexte de manière cumulative en créant un nouveau
-  // contexte à chaque resize (via canvas.width = ... qui reset le ctx).
   const resize = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const parent = canvas.parentElement;
     if (!parent) return;
-
     const dpr = window.devicePixelRatio || 1;
-    const w = parent.clientWidth;
-    const h = parent.clientHeight;
-
-    // Assigner width/height reset automatiquement le contexte canvas (pas de scale cumulatif)
-    canvas.width  = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-
-    // Re-scale une seule fois après le reset
+    canvas.width  = Math.round(parent.clientWidth * dpr);
+    canvas.height = Math.round(parent.clientHeight * dpr);
     const ctx = canvas.getContext('2d');
     if (ctx) ctx.scale(dpr, dpr);
   }, []);
 
-  // Premier resize après montage + ResizeObserver pour réagir au layout flex
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
-    // ResizeObserver est plus fiable que window resize pour les layouts flex/grid
     const ro = new ResizeObserver(() => resize());
     const parent = canvas.parentElement;
     if (parent) ro.observe(parent);
-
-    // Fallback initial (nécessaire car rO fire async)
     resize();
-
     return () => ro.disconnect();
   }, [resize]);
 
-  // ── Animation loop ──────────────────────────────────────────────────────────
-  // On relit canvas.width/height à chaque frame pour avoir toujours les vraies
-  // dimensions physiques, même après un resize en cours de route.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -85,21 +61,28 @@ export function VisualizerCanvas({
 
     const loop = (timestamp: number) => {
       rafRef.current = requestAnimationFrame(loop);
-
       if (timestamp - lastTimestamp < 14) return;
       lastTimestamp = timestamp;
 
-      const dpr   = window.devicePixelRatio || 1;
-      // Dimensions logiques (CSS pixels) = dimensions physiques / DPR
+      const dpr      = window.devicePixelRatio || 1;
       const displayW = canvas.width  / dpr;
       const displayH = canvas.height / dpr;
-
-      // Si le canvas n'est pas encore dimensionné, on attend
       if (displayW < 2 || displayH < 2) return;
 
       const colors = getSchemeColors(colorScheme, theme);
-      ctx2d.fillStyle = colors.bg + 'ee';
+
+      // ── TRAIL / PERSISTANCE ────────────────────────────────────────────────
+      // Modes avec beaucoup de mouvement (circle, combined) → traîne longue
+      // Modes plus statiques (bars, waveform) → effacement quasi-total
+      const isCircleMode = mode === 'circle' || mode === 'combined';
+      const trailAlpha = analyzer.isActive
+        ? (isCircleMode ? 0.18 : 0.75)
+        : 1.0; // idle : effacement complet
+
+      ctx2d.fillStyle = colors.bg;
+      ctx2d.globalAlpha = trailAlpha;
       ctx2d.fillRect(0, 0, displayW, displayH);
+      ctx2d.globalAlpha = 1;
 
       if (!analyzer.isActive) {
         drawIdleState(ctx2d, displayW, displayH, colors.grid, colors.primary, timestamp);
@@ -123,7 +106,7 @@ export function VisualizerCanvas({
 
     rafRef.current = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [analyzer, colorScheme, theme]);
+  }, [analyzer, colorScheme, theme, mode]);
 
   return (
     <canvas
@@ -134,13 +117,10 @@ export function VisualizerCanvas({
   );
 }
 
-// ─── Idle state ───────────────────────────────────────────────────────────────
 function drawIdleState(
   ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  gridColor: string,
-  accentColor: string,
+  w: number, h: number,
+  gridColor: string, accentColor: string,
   timestamp: number,
 ) {
   const spacing = 40;
@@ -152,11 +132,9 @@ function drawIdleState(
   for (let y = 0; y <= h; y += spacing) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
-
   const cx = w / 2;
   const cy = h / 2;
   const pulse = 0.5 + 0.5 * Math.sin(timestamp * 0.002);
-
   ctx.strokeStyle = accentColor;
   ctx.globalAlpha = 0.15 + pulse * 0.25;
   ctx.lineWidth = 1;
@@ -165,7 +143,6 @@ function drawIdleState(
     ctx.arc(cx, cy, ring * 40 + pulse * 10, 0, Math.PI * 2);
     ctx.stroke();
   }
-
   ctx.globalAlpha = 0.3 + pulse * 0.2;
   ctx.beginPath();
   ctx.moveTo(cx - 20, cy); ctx.lineTo(cx + 20, cy);
